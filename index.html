@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Theo dõi mua bán thành phẩm</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f3;--card:#fff;--ink:#17262b;--mute:#5b6d73;--line:#cfd9dc;--acc:#0b6470;--on:#fff;--ok:#1d7a46;--late:#b3261e;--wait:#8a5a00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10191c;--card:#19252a;--ink:#e6eef0;--mute:#9bafb5;--line:#314248;--acc:#62c3cf;--on:#06262b;--ok:#69cf93;--late:#ff8b80;--wait:#e8b65a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10191c;--card:#19252a;--ink:#e6eef0;--mute:#9bafb5;--line:#314248;--acc:#62c3cf;--on:#06262b;--ok:#69cf93;--late:#ff8b80;--wait:#e8b65a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Be Vietnam Pro',system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:20px 16px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:24px 0 8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{cursor:pointer}button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--card);border:1px solid var(--line);border-radius:8px}
+.stats div{padding:12px 14px}.stats b{display:block;font-size:24px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+th{color:var(--mute);font-weight:600}tr:last-child td{border:0}
+small{color:var(--mute);display:block}
+.ok{color:var(--ok)}.late{color:var(--late)}.wait{color:var(--wait)}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(520px,94vw);padding:18px}
+dialog form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:3px}label input,label textarea{width:100%;min-width:0}.full{grid-column:1/-1}
+#msg{color:var(--late)}
+.th{width:52px;height:52px;object-fit:cover;border-radius:4px;cursor:zoom-in;margin:4px 4px 0 0}
+#hd img{max-width:100%}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}.box h2{margin:0 0 10px}
+.donut{width:160px;aspect-ratio:1;border-radius:50%;margin:auto;display:grid;place-items:center}
+.donut b{background:var(--card);border-radius:50%;width:112px;height:112px;display:grid;place-items:center;font-size:26px}
+.cols{display:flex;gap:12px;align-items:flex-end;overflow-x:auto}.cols>div{text-align:center;min-width:52px}
+.pair{height:130px;display:flex;gap:4px;align-items:flex-end;justify-content:center}.pair i{width:18px}
+.track{display:flex;height:18px;background:var(--bg)}
+.s0{background:var(--ok)}.s1{background:var(--late)}.s2{background:var(--wait)}.s3{background:var(--mute)}
+.key i{display:inline-block;width:10px;height:10px;margin:0 4px 0 12px}
+</style></head><body><main>
+<div class="bar"><h1>Theo dõi mua bán thành phẩm</h1><button class="p" id="new" disabled>Gửi nhu cầu mới</button></div>
+<p id="msg" role="status">Đang tải dữ liệu…</p>
+<div id="news" class="scroll" role="status" hidden style="padding:10px 14px;margin-bottom:14px;border-color:var(--acc)"></div>
+<div class="bar"><div>
+<select id="month" aria-label="Lọc theo tháng cần hàng"></select>
+<select id="st" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option><option>Chờ phản hồi</option><option>Đang mua</option><option>Quá hạn chưa về</option><option>Đúng hẹn</option><option>Trễ hẹn</option></select>
+</div><input id="q" placeholder="Tìm mã, tên, NCC, người yêu cầu"></div>
+<div class="stats" id="stats"></div>
+<div class="dash">
+<div class="box"><h2>Tỷ lệ đúng hẹn</h2><div id="donut"></div></div>
+<div class="box"><h2>Đúng hẹn và trễ hẹn theo tháng cần hàng</h2><div id="cols" class="cols"></div></div>
+</div>
+<div class="box" style="margin-top:12px"><h2>Theo bán thành phẩm</h2>
+<div class="key"><i class="s0"></i>Đúng hẹn<i class="s1"></i>Trễ hẹn<i class="s2"></i>Quá hạn chưa về<i class="s3"></i>Đang chờ</div>
+<div id="items"></div></div>
+<h2>Danh sách nhu cầu</h2>
+<div class="scroll"><table id="list"></table></div>
+</main>
+<dialog id="dlg"><h2 id="dt" style="margin-top:0"></h2><p id="info"></p><form id="f" novalidate></form><p id="err" class="late" role="alert"></p></dialog>
+<dialog id="hd"><div id="hc"></div><p><button id="hx">Đóng</button></p></dialog>
+<script>
+// Dán URL Web app của Apps Script (kết thúc bằng /exec) vào đây
+const API='https://script.google.com/macros/s/AKfycbwShlac4mxuKDMfLU3fS7QfwKdkl5EImuYB_-Nc0u5My0d7mW_lWJyr3Cb_2LIGJwlR/exec';
+let key='';try{key=localStorage.getItem('key')||''}catch(e){}
+async function call(action,data){
+  const res=await fetch(API,{method:'POST',body:JSON.stringify({key,action,...data})});
+  const out=await res.json();
+  if(out.error)throw new Error(out.error);
+  return out;
+}
+let listener,failed;
+async function load(){
+  try{
+    const {rows:list}=await call('list');
+    listener({docs:list.map(r=>({id:r.id,data:()=>r}))});
+  }catch(e){
+    if(e.message==='Sai mã nhóm'){try{localStorage.removeItem('key')}catch(x){}}
+    failed(e);
+  }
+}
+const store={
+  doc:p=>{const id=p.split('/')[1],w=async(action,v)=>{await call(action,{id,v});await load()};
+    return{set:v=>w('save',v),update:v=>w('save',v),delete:()=>w('delete')}},
+  collection:()=>({onSnapshot:(ok,err)=>{listener=ok;failed=err;load();setInterval(load,30000)}})
+};
+const uploader={upload:async f=>{
+  if(f.size>8e6)throw new Error('Ảnh quá lớn');
+  const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+  return call('upload',{name:f.name,type:f.type,data});
+}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const vn=d=>d?d.split('-').reverse().join('/'):'—';
+const REQ=[['code','Mã BTP'],['name','Tên bán thành phẩm *','text',1],['spec','Quy cách'],['qty','Số lượng *','number',1],['unit','Đơn vị tính'],['need','Ngày cần hàng *','date',1],['by','Người yêu cầu *','text',1],['note','Ghi chú','area']];
+const RES=[['buyer','Người mua hàng *','text',1],['supplier','Nhà cung cấp *','text',1],['po','Số PO'],['promise','Ngày hẹn giao *','date',1],['actual','Ngày hàng về thực tế','date'],['reply','Phản hồi của mua hàng','area']];
+let rows=[],db=null,assets=null;
+const okId=i=>/^[\w-]+$/.test(i);
+let me='';try{me=localStorage.getItem('me')||''}catch(e){}
+$('hx').onclick=()=>$('hd').close();
+function history(r){
+  $('hc').innerHTML=`<h2>Lịch sử: ${esc(r.name)}</h2>`+((r.log||[]).slice().reverse().map(h=>`<p><b>${esc(h.who)}</b>, ${esc(h.what)}<small>${esc(new Date(h.at).toLocaleString('vi-VN'))}</small>${(h.ch||[]).map(c=>`<span style="display:block">${esc(c[0])}: ${esc(c[1]||'(trống)')} → ${esc(c[2]||'(trống)')}</span>`).join('')}</p>`).join('')||'<p>Chưa có lịch sử. Các thay đổi từ bây giờ sẽ được ghi lại.</p>');
+  $('hd').showModal();
+}
+function status(r){
+  if(r.actual)return r.actual<=r.need?['Đúng hẹn','ok']:['Trễ hẹn','late'];
+  if(r.need<today())return['Quá hạn chưa về','late'];
+  return r.promise?['Đang mua','']:['Chờ phản hồi','wait'];
+}
+const days=r=>Math.round((Date.parse(r.actual||today())-Date.parse(r.need))/864e5);
+function tally(a){
+  const n=k=>a.filter(r=>status(r)[0]===k).length,ok=n('Đúng hẹn'),late=n('Trễ hẹn');
+  return{total:a.length,wait:a.filter(r=>!r.promise&&!r.actual).length,over:n('Quá hạn chưa về'),ok,late,rate:ok+late?Math.round(ok*100/(ok+late))+'%':'—'};
+}
+let seen=0;try{seen=+localStorage.getItem('seen')||0}catch(e){}
+function news(){
+  const a=rows.filter(r=>r.at>seen).sort((x,y)=>y.at-x.at);
+  $('news').hidden=!a.length;
+  document.title=(a.length?`(${a.length}) `:'')+'Theo dõi mua bán thành phẩm';
+  if(!a.length)return;
+  $('news').innerHTML=`<b>${a.length} cập nhật mới</b>`+a.slice(0,8).map(r=>`<div>${esc(r.what)}: ${esc(r.name)} <small style="display:inline">${esc(new Date(r.at).toLocaleString('vi-VN'))}</small></div>`).join('')+'<button id="read">Đánh dấu đã xem</button>';
+  $('read').onclick=()=>{seen=a[0].at;try{localStorage.setItem('seen',seen)}catch(e){}news()};
+}
+function render(){
+  news();
+  const months=[...new Set(rows.map(r=>r.need.slice(0,7)))].sort().reverse(),m=$('month').value;
+  $('month').innerHTML='<option value="">Mọi tháng</option>'+months.map(x=>`<option value="${esc(x)}">Tháng ${esc(x.slice(5))}/${esc(x.slice(0,4))}</option>`).join('');
+  $('month').value=months.includes(m)?m:'';
+  const q=$('q').value.toLowerCase();
+  const base=rows.filter(r=>(!$('month').value||r.need.startsWith($('month').value))&&[r.code,r.name,r.supplier,r.by].join(' ').toLowerCase().includes(q));
+  const t=tally(base);
+  $('stats').innerHTML=[['Tổng nhu cầu',t.total,''],['Chờ phản hồi',t.wait,'wait'],['Quá hạn chưa về',t.over,'late'],['Đúng hẹn',t.ok,'ok'],['Trễ hẹn',t.late,'late'],['Tỷ lệ đúng hẹn',t.rate,'']].map(([l,v,c])=>`<div>${l}<b class="${c}">${v}</b></div>`).join('');
+  const view=base.filter(r=>!$('st').value||status(r)[0]===$('st').value).sort((a,b)=>a.need.localeCompare(b.need));
+  $('list').innerHTML='<tr><th>Bán thành phẩm<th>Số lượng<th>Ngày cần<th>Mua hàng phản hồi<th>Ngày về<th>Trạng thái<th></tr>'+(view.map(r=>{const[s,c]=status(r),d=days(r);return`<tr><td>${esc(r.name)}<small>${esc([r.code,r.spec].filter(Boolean).join(', '))}</small><small>Yêu cầu: ${esc(r.by)}</small>${(r.img||[]).filter(okId).map(i=>`<img class="th" src="https://drive.google.com/thumbnail?id=${i}&sz=w200" data-img="${i}" alt="Ảnh ${esc(r.name)}">`).join('')}<td>${esc(r.qty)} ${esc(r.unit)}<td>${esc(vn(r.need))}<td>${r.promise?`Hẹn ${esc(vn(r.promise))}<small>${esc(r.supplier)} ${esc(r.po)}</small><small>${esc(r.reply)}</small>`:'—'}<td>${esc(vn(r.actual))}<td class="${c}">${s}${c==='late'&&d>0?`<small>trễ ${d} ngày</small>`:''}<td><button data-a="res" data-id="${esc(r.id)}">Phản hồi</button> <button data-a="req" data-id="${esc(r.id)}">Sửa</button> <button data-a="log" data-id="${esc(r.id)}">Lịch sử</button></tr>`}).join('')||'<tr><td colspan="7">Chưa có nhu cầu nào phù hợp. Bấm “Gửi nhu cầu mới” hoặc đổi bộ lọc.</tr>');
+  dash(base);
+}
+function dash(a){
+  const t=tally(a),done=t.ok+t.late,p=done?t.ok*100/done:0;
+  $('donut').innerHTML=done?`<div class="donut" style="background:conic-gradient(var(--ok) ${p}%,var(--late) 0)"><b>${t.rate}</b></div><p style="text-align:center">${t.ok} đúng hẹn, ${t.late} trễ hẹn</p>`:'Chưa có nhu cầu nào đã về hàng.';
+  const ms=[...new Set(a.filter(r=>r.actual).map(r=>r.need.slice(0,7)))].sort().slice(-6).map(m=>[m,tally(a.filter(r=>r.need.startsWith(m)))]);
+  const top=Math.max(1,...ms.flatMap(([,x])=>[x.ok,x.late]));
+  $('cols').innerHTML=ms.map(([m,x])=>`<div><div class="pair"><i class="s0" style="height:${x.ok*100/top}%"></i><i class="s1" style="height:${x.late*100/top}%"></i></div>${esc(m.slice(5)+'/'+m.slice(0,4))}<small>${x.ok} / ${x.late}</small></div>`).join('')||'Chưa có số liệu.';
+  const g=new Map();
+  a.forEach(r=>{const k=String(r.name).trim().toLowerCase();if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
+  const list=[...g.values()].map(v=>({name:v[0].name,x:tally(v)})).sort((m,n)=>(n.x.late+n.x.over)-(m.x.late+m.x.over)||n.x.total-m.x.total);
+  const max=Math.max(1,...list.map(i=>i.x.total));
+  $('items').innerHTML=list.map(({name,x})=>{const s=[x.ok,x.late,x.over,x.total-x.ok-x.late-x.over];return`<div style="margin-top:12px"><b>${esc(name)}</b><div class="track">${s.map((n,i)=>`<i class="s${i}" style="width:${n*100/max}%"></i>`).join('')}</div><small>${x.total} nhu cầu: ${s[0]} đúng hẹn, ${s[1]} trễ, ${s[2]} quá hạn, ${s[3]} đang chờ. Tỷ lệ đúng hẹn: ${x.rate}</small></div>`}).join('')||'<p>Chưa có nhu cầu nào.</p>';
+}
+function open(kind,r){
+  const fields=kind==='res'?RES:REQ;
+  $('dt').textContent=kind==='res'?'Mua hàng phản hồi':r?'Sửa nhu cầu':'Gửi nhu cầu mới';
+  $('info').textContent=kind==='res'?`${r.name}: ${r.qty} ${r.unit||''}, cần ngày ${vn(r.need)}`:'';
+  $('err').textContent='';
+  $('f').innerHTML=fields.map(([k,l,type='text',req])=>`<label class="${type==='area'?'full':''}">${l}${type==='area'?`<textarea name="${k}" rows="2">${esc(r?.[k])}</textarea>`:`<input name="${k}" type="${type}" ${type==='number'?'min="0" step="any"':''} ${req?'required':''} value="${esc(r?.[k])}">`}</label>`).join('')+`<label class="full">Hình ảnh${kind==='req'&&!r?' *':''} (tối đa 3${r?', chọn ảnh mới sẽ thay ảnh cũ':''})<input id="files" type="file" accept="image/*" multiple ${assets?'':'disabled'}></label><label class="full">Tên người cập nhật *<input id="who" required value="${esc(me)}"></label><div class="full bar">${r&&kind==='req'?'<button type="button" id="del">Xóa</button>':'<span></span>'}<span><button type="button" id="x">Đóng</button> <button type="button" class="p" id="save">${kind==='res'?'Lưu phản hồi':r?'Lưu':'Gửi nhu cầu'}</button></span></div>`;
+  $('x').onclick=()=>$('dlg').close();
+  const run=async p=>{try{await p;$('dlg').close()}catch(e){$('err').textContent='Chưa lưu được. Kiểm tra quyền chỉnh sửa hoặc mạng rồi thử lại.'}};
+  $('save').onclick=async()=>{
+    if(!$('f').reportValidity())return;
+    const v=Object.fromEntries([...new FormData($('f'))].map(([k,x])=>[k,x.trim()]));
+    const files=[...$('files').files],fail=m=>{$('err').textContent=m;$('save').disabled=false};
+    if(!r&&!files.length)return fail(assets?'Chọn ít nhất 1 hình ảnh.':'Tài khoản này chưa tải được ảnh. Hãy nhờ chủ trang cấp quyền.');
+    if(files.length>3)return fail('Chỉ chọn tối đa 3 ảnh.');
+    $('save').disabled=true;
+    if(files.length){
+      $('err').textContent='Đang tải ảnh lên…';
+      try{v.img=[];for(const f of files)v.img.push((await assets.upload(f)).id)}
+      catch(e){return fail('Chưa tải được ảnh. Thử ảnh JPG hoặc PNG nhỏ hơn.')}
+    }
+    const old=r&&rows.find(x=>x.id===r.id);
+    if(r&&!old)return fail('Nhu cầu này đã bị xóa.');
+    const ch=old?fields.filter(([k])=>k in v&&String(old[k]??'')!==v[k]).map(([k,l])=>[l.replace(' *',''),String(old[k]??''),v[k]]):[];
+    if(v.img&&old)ch.push(['Hình ảnh',(old.img||[]).length+' ảnh',v.img.length+' ảnh mới']);
+    if(old&&!ch.length)return $('dlg').close();
+    me=$('who').value.trim();try{localStorage.setItem('me',me)}catch(e){}
+    const what=kind==='res'?'Mua hàng đã phản hồi':r?'Đã sửa nhu cầu':'Nhu cầu mới';
+    const extra={at:Date.now(),what,log:[...(old?.log||[]),{at:Date.now(),who:me,what,ch}].slice(-50)};
+    const ref=db.doc('requests/'+(r?r.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)));
+    await run(r?ref.update({...v,...extra}):ref.set({...v,...extra,created:today()}));
+    $('save').disabled=false;
+  };
+  if($('del'))$('del').onclick=e=>{
+    if(e.target.dataset.ok)run(db.doc('requests/'+r.id).delete());
+    else{e.target.dataset.ok=1;e.target.textContent='Bấm lần nữa để xóa'}
+  };
+  $('dlg').showModal();
+}
+$('f').onsubmit=e=>e.preventDefault();
+$('new').onclick=()=>open('req');
+$('list').onclick=e=>{
+  const i=e.target.dataset.img;
+  if(i){$('hc').innerHTML=`<img src="https://drive.google.com/thumbnail?id=${esc(i)}&sz=w1600" alt="Ảnh bán thành phẩm">`;$('hd').showModal();return}
+  const b=e.target.closest('button');if(!b)return;
+  const r=rows.find(r=>r.id===b.dataset.id);
+  b.dataset.a==='log'?history(r):open(b.dataset.a,r);
+};
+['month','st','q'].forEach(i=>$(i).oninput=render);
+render();
+(async()=>{
+  if(!API.startsWith('https://')){$('msg').textContent='Chưa cấu hình: hãy dán URL Apps Script vào biến API trong index.html.';return}
+  if(!key){key=prompt('Nhập mã nhóm')||'';try{localStorage.setItem('key',key)}catch(e){}}
+  db=store;assets=uploader;
+  db.collection('requests').onSnapshot(s=>{
+    rows=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>typeof r.need==='string');
+    $('msg').textContent='';$('new').disabled=false;render();
+  },()=>{$('msg').textContent='Không đọc được dữ liệu. Kiểm tra mã nhóm, mạng rồi tải lại trang.'});
+})();
+</script></body></html>
